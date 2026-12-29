@@ -39,6 +39,9 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 .cal .on{background:#2f5b52;color:var(--text)}
 .cal .full{background:var(--done);color:#0c2a1e;font-weight:700}
 .cal .today{outline:2px solid var(--accent)}
+.row{display:flex;gap:6px;margin:10px 0 6px}
+#remind{margin:0 0 14px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -49,6 +52,7 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
   <div class="stat"><b id="week">0</b><span>今週の日数</span></div>
   <div class="stat"><b id="total">0</b><span>通算の日数</span></div>
 </div>
+<div class="card" id="remind" hidden><b>記録をドライブに保存しませんか？</b><div class="row"><button id="remindSave">ドライブに保存</button><button id="remindLater">あとで</button></div></div>
 <div class="sub" id="next"></div>
 <div class="bar"><i id="bar"></i></div>
 <div id="msg" aria-live="polite"></div>
@@ -58,7 +62,11 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 <div id="list"></div>
 <section class="card"><b id="month"></b><div class="cal" id="cal"></div>
 <small>うすい色＝やった日／明るい色＝全部できた日</small></section>
-<p><small>記録はこのケータイの中にだけ保存されます。回数は目安なので、体調に合わせて減らしてOKです。</small></p>
+<section class="card"><b>バックアップ</b>
+<div class="row"><button id="share">ドライブに保存</button><button id="restore">ファイルから復元</button></div>
+<small>「ドライブに保存」を押して、共有メニューで「ドライブ」を選びます。前回の保存：<span id="last"></span></small>
+<input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden></section>
+<p><small>記録はこのケータイの中に保存されます。回数は目安なので、体調に合わせて減らしてOKです。</small></p>
 </main>
 <script>
 // [id, 名前, 道具・回数]  ※配列の先頭3つが「3種目」のときに使われる
@@ -134,7 +142,57 @@ function render(){
     cells.push([n, (r ? (r.full ? "full" : "on") : "") + (n === today.getDate() ? " today" : "")]);
   }
   $("cal").replaceChildren(...cells.map(([t,c]) => Object.assign(document.createElement("div"), {textContent:t, className:c})));
+  renderBackup();
 }
+// ===== バックアップ（共有メニューから Google ドライブへ） =====
+let later = false;
+function renderBackup(){
+  $("last").textContent = data.savedAt ? new Date(data.savedAt).toLocaleDateString("ja-JP",{month:"long",day:"numeric"}) : "まだ";
+  // 保存してから1週間たって記録が変わっていたら（初回は3日分たまったら）お知らせ
+  const due = data.savedAt ? Date.now() - new Date(data.savedAt) >= 6.5*86400e3 && JSON.stringify(data.days) !== data.savedDays
+    : Object.keys(data.days).length >= 3;
+  $("remind").hidden = later || !due;
+}
+const markSaved = days => { data.savedAt = new Date().toISOString(); data.savedDays = days; save(); renderBackup(); };
+async function shareToDrive(){
+  const days = JSON.stringify(data.days);
+  const name = `ouchi-tore-backup-${key(new Date()).replaceAll("-","")}.txt`; // Android は .json を共有できないので .txt
+  const body = JSON.stringify({app:"ouchi-tore", version:1, size:data.size, days:data.days});
+  const file = new File([body], name, {type:"text/plain"});
+  if (!navigator.canShare?.({files:[file]})) {
+    const a = Object.assign(document.createElement("a"), {href:URL.createObjectURL(file), download:name});
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    markSaved(days); alert("この端末では共有できないので、ダウンロードに保存しました");
+    return;
+  }
+  // ドライブはページ名をファイル名に使うことがあるので、共有の間だけ英数字の名前にする
+  document.title = name;
+  try { await navigator.share({files:[file], title:name, text:name}); markSaved(days); }
+  catch (e) { if (e.name !== "AbortError") alert("送れませんでした：" + e.message); }
+  finally { setTimeout(() => document.title = "おうちトレ", 3000); }
+}
+function parseBackup(text){
+  const d = JSON.parse(text);
+  const ok = d?.app === "ouchi-tore" && d.days && typeof d.days === "object" &&
+    Object.entries(d.days).every(([k,v]) => /^\d{4}-\d\d-\d\d$/.test(k) && Array.isArray(v?.done) && ["lower","upper","stretch"].includes(v.mode));
+  if (!ok) throw new Error("おうちトレのバックアップではありません");
+  return d;
+}
+$("share").onclick = $("remindSave").onclick = shareToDrive;
+$("remindLater").onclick = () => { later = true; renderBackup(); };
+$("restore").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const d = parseBackup(await f.text());
+    if (!confirm(`「${f.name}」（${Object.keys(d.days).length}日分）で今の記録を置き換えますか？`)) return;
+    data.days = d.days; data.size = d.size === 3 ? 3 : 5;
+    save(); newDay(); render();
+    alert("復元しました");
+  } catch (err) { alert("読み込めませんでした：" + err.message); }
+};
+
 newDay(); render();
 // 日付をまたいで開き直したら今日の画面にする
 document.addEventListener("visibilitychange", () => { if (!document.hidden && key(new Date()) !== key(today)) { newDay(); render(); } });
