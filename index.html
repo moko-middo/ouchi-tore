@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141a2e">
+<title>おうちトレ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#141a2e;--card:#1f2742;--line:#323c60;--text:#eef1fb;--sub:#a3acca;--accent:#ffb454;--done:#5fd6a4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.5}
+main{max-width:480px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:1.25rem;margin:0}
+header{display:flex;justify-content:space-between;align-items:baseline}
+#date,small,.sub{color:var(--sub);font-size:.85rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat,.card{background:var(--card);border-radius:14px}
+.stat{text-align:center;padding:10px 4px}
+.stat b{display:block;font-size:1.7rem;color:var(--accent);line-height:1.2}
+.stat span{font-size:.75rem;color:var(--sub)}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+button{font:inherit;color:inherit;border:1px solid var(--line);background:none;border-radius:999px;padding:8px 4px;flex:1;cursor:pointer;font-size:.88rem;white-space:nowrap}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1b1400;font-weight:700}
+.bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;background:var(--done);transition:width .3s}
+#msg{font-weight:700;min-height:1.5em}
+h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:14px;border:0;padding:12px;margin-bottom:6px}
+.item .mark{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700}
+.item[aria-pressed=true]{background:var(--card);color:var(--text);font-weight:400}
+.item[aria-pressed=true] .mark{background:var(--done);border-color:var(--done);color:#0c2a1e}
+.item[aria-pressed=true] .name{color:var(--sub);text-decoration:line-through}
+.name{display:block;font-weight:700}
+.card{padding:12px;margin-top:20px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem;margin-top:8px}
+.cal div{padding:6px 0;border-radius:8px;color:var(--sub)}
+.cal .on{background:#2f5b52;color:var(--text)}
+.cal .full{background:var(--done);color:#0c2a1e;font-weight:700}
+.cal .today{outline:2px solid var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🌙 おうちトレ</h1><span id="date"></span></header>
+<div class="stats">
+  <div class="stat"><b id="streak">0</b><span>日連続</span></div>
+  <div class="stat"><b id="week">0</b><span>今週の日数</span></div>
+  <div class="stat"><b id="total">0</b><span>通算の日数</span></div>
+</div>
+<div class="sub" id="next"></div>
+<div class="bar"><i id="bar"></i></div>
+<div id="msg" aria-live="polite"></div>
+<h2>今日のメニュー</h2>
+<div class="tabs" id="modes"></div>
+<div class="tabs" id="sizes"></div>
+<div id="list"></div>
+<section class="card"><b id="month"></b><div class="cal" id="cal"></div>
+<small>うすい色＝やった日／明るい色＝全部できた日</small></section>
+<p><small>記録はこのケータイの中にだけ保存されます。回数は目安なので、体調に合わせて減らしてOKです。</small></p>
+</main>
+<script>
+// [id, 名前, 道具・回数]  ※配列の先頭3つが「3種目」のときに使われる
+const MENU = {
+  lower: [["l1","ヒップリフト","ゴムバンド｜15回×2"],["l2","スクワット","ダンベル｜12回×2"],["l3","片足スクワット","左右8回ずつ"],["l4","サイドウォーク","ゴムバンド｜左右10歩×2"],["l5","ルーマニアンデッドリフト","ダンベル｜12回×2"]],
+  upper: [["u1","ワンハンドロウ","ダンベル｜左右12回×2"],["u2","ショルダープレス","ダンベル｜10回×2"],["u3","バンドプルアパート","ゴムバンド｜15回×2"],["u4","ひざつき腕立て伏せ","10回×2"],["u5","アームカール","ダンベル｜12回×2"]],
+  abs: [["a1","クランチ","15回×2"],["a2","レッグレイズ","10回×2"],["a3","デッドバグ","左右10回ずつ"],["a4","プランク","ゆっくり30数える×2"],["a5","ロシアンツイスト","左右10回ずつ"]],
+  stretch: [["s1","背中伸ばし","フォームローラー｜背中の下に横向きに置き、ゆっくり5呼吸"],["s2","背中コロコロ","フォームローラー｜上下に10往復"],["s3","おしりグリグリ","テニスボール｜左右30秒くらいずつ"],["s4","足裏グリグリ","テニスボール｜左右30秒くらいずつ"]]
+};
+const KEY = "ouchi-tore:v1";
+let data = {days:{}, size:5};
+try { data = Object.assign(data, JSON.parse(localStorage.getItem(KEY))); } catch {}
+const $ = id => document.getElementById(id);
+const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const add = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+let today, mode;
+function newDay(){ today = new Date(); mode = data.days[key(today)]?.mode || (today.getDate()%2 ? "lower" : "upper"); }
+const sections = () => mode === "stretch" ? [["ストレッチ",MENU.stretch]] :
+  [["腹筋",MENU.abs.slice(0,data.size)],["筋トレ",MENU[mode].slice(0,data.size)],["ストレッチ",MENU.stretch]];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { alert("記録を保存できませんでした"); } };
+function toggle(id){
+  const k = key(today), day = data.days[k] || {done:[]};
+  day.done = day.done.includes(id) ? day.done.filter(x => x !== id) : [...day.done, id];
+  day.mode = mode;
+  day.full = sections().every(([,l]) => l.every(i => day.done.includes(i[0])));
+  if (day.done.length) data.days[k] = day; else delete data.days[k];
+  save(); render();
+  if (day.full && navigator.vibrate) navigator.vibrate([80,60,160]);
+}
+function tabs(el, options, current, pick){
+  el.replaceChildren(...options.map(([v,label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.setAttribute("aria-pressed", v === current); b.onclick = () => pick(v);
+    return b;
+  }));
+}
+function render(){
+  const k = key(today), done = data.days[k]?.done || [];
+  $("date").textContent = today.toLocaleDateString("ja-JP",{month:"long",day:"numeric",weekday:"short"});
+  tabs($("modes"), [["lower","下半身の日"],["upper","上半身の日"],["stretch","ストレッチだけ"]], mode, v => { mode = v; render(); });
+  tabs($("sizes"), [[3,"3種目（短い）"],[5,"5種目（しっかり）"]], data.size, v => { data.size = v; save(); render(); });
+  $("sizes").hidden = mode === "stretch";
+  let all = 0, ok = 0;
+  $("list").replaceChildren(...sections().flatMap(([title,items]) => {
+    const h = document.createElement("h2"); h.textContent = title;
+    return [h, ...items.map(([id,name,info]) => {
+      const on = done.includes(id); all++; if (on) ok++;
+      const b = document.createElement("button");
+      b.className = "item"; b.setAttribute("aria-pressed", on); b.onclick = () => toggle(id);
+      b.innerHTML = `<span class="mark">${on?"✓":""}</span><span><span class="name">${name}</span><small>${info}</small></span>`;
+      return b;
+    })];
+  }));
+  $("bar").style.width = ok/all*100 + "%";
+  $("msg").textContent = ok === all ? "🎉 全部できた！ おつかれさま、おやすみなさい" :
+    ok === 0 ? "まずは1つだけ。それで今日も記録になる" :
+    ok*2 >= all ? `あと${all-ok}つ！ もう少し（${ok}/${all}）` : `いい調子！（${ok}/${all}）`;
+  let streak = 0, d = data.days[k] ? today : add(today,-1);
+  while (data.days[key(d)]) { streak++; d = add(d,-1); }
+  const monday = add(today, -((today.getDay()+6)%7));
+  const total = Object.keys(data.days).length;
+  $("streak").textContent = streak;
+  $("week").textContent = [0,1,2,3,4,5,6].filter(i => data.days[key(add(monday,i))]).length;
+  $("total").textContent = total;
+  const goal = [1,3,7,14,30,50,100,200,365].find(g => g > total);
+  $("next").textContent = goal ? `🏅 通算${goal}日まで あと${goal-total}日` : "🏆 通算365日達成！";
+  const y = today.getFullYear(), m = today.getMonth();
+  $("month").textContent = `${m+1}月の記録`;
+  const cells = [..."日月火水木金土"].map(t => [t,""]);
+  for (let i = 0; i < new Date(y,m,1).getDay(); i++) cells.push(["",""]);
+  for (let n = 1; n <= new Date(y,m+1,0).getDate(); n++) {
+    const r = data.days[key(new Date(y,m,n))];
+    cells.push([n, (r ? (r.full ? "full" : "on") : "") + (n === today.getDate() ? " today" : "")]);
+  }
+  $("cal").replaceChildren(...cells.map(([t,c]) => Object.assign(document.createElement("div"), {textContent:t, className:c})));
+}
+newDay(); render();
+// 日付をまたいで開き直したら今日の画面にする
+document.addEventListener("visibilitychange", () => { if (!document.hidden && key(new Date()) !== key(today)) { newDay(); render(); } });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
