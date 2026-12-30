@@ -63,7 +63,6 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 <div id="msg" aria-live="polite"></div>
 <h2>今日のメニュー</h2>
 <div class="tabs" id="modes"></div>
-<div class="tabs" id="sizes"></div>
 <div id="list"></div>
 <section class="card"><b id="month"></b><div class="cal" id="cal"></div>
 <small>うすい色＝やった日／明るい色＝全部できた日</small></section>
@@ -74,7 +73,7 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 <p><small>記録はこのケータイの中に保存されます。回数は目安なので、体調に合わせて減らしてOKです。</small></p>
 </main>
 <script>
-// [id, 名前, 道具（なしは空）, 回数, 内容, 部位（筋トレの見出し）]  ※配列の先頭3つが「3種目」のときに使われる
+// [id, 名前, 道具（なしは空）, 回数, 内容, 部位（筋トレの見出し）]
 const MENU = {
   lower: [
     ["l1","ヒップリフト","ゴムバンド","15回×2","あお向けでひざを立て、お尻を持ち上げて下ろす","お尻"],
@@ -102,17 +101,16 @@ const MENU = {
   ]
 };
 const KEY = "ouchi-tore:v1";
-let data = {days:{}, size:5};
+let data = {days:{}};
 try { data = Object.assign(data, JSON.parse(localStorage.getItem(KEY))); } catch {}
 const $ = id => document.getElementById(id);
 const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const add = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 let today, mode;
 function newDay(){ today = new Date(); mode = data.days[key(today)]?.mode || (today.getDate()%2 ? "lower" : "upper"); }
-const pick = list => data.size === 3 ? list.slice(0,3) : list;
 const byPart = list => [...new Set(list.map(i => i[5]))].map(part => [part, list.filter(i => i[5] === part)]);
 const sections = () => mode === "stretch" ? [["ストレッチ",MENU.stretch]] :
-  [["腹筋",pick(MENU.abs)],...byPart(pick(MENU[mode])),["ストレッチ",MENU.stretch]];
+  [["腹筋",MENU.abs],...byPart(MENU[mode]),["ストレッチ",MENU.stretch]];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { alert("記録を保存できませんでした"); } };
 function toggle(id){
   const k = key(today), day = data.days[k] || {done:[]};
@@ -134,8 +132,6 @@ function render(){
   const k = key(today), done = data.days[k]?.done || [];
   $("date").textContent = today.toLocaleDateString("ja-JP",{month:"long",day:"numeric",weekday:"short"});
   tabs($("modes"), [["lower","下半身の日"],["upper","上半身の日"],["stretch","ストレッチだけ"]], mode, v => { mode = v; render(); });
-  tabs($("sizes"), [[3,"3種目（短い）"],[5,"全部（しっかり）"]], data.size, v => { data.size = v; save(); render(); });
-  $("sizes").hidden = mode === "stretch";
   let all = 0, ok = 0;
   $("list").replaceChildren(...sections().flatMap(([title,items]) => {
     const h = document.createElement("h2"); h.textContent = title;
@@ -150,7 +146,7 @@ function render(){
   $("bar").style.width = ok/all*100 + "%";
   $("msg").textContent = ok === all ? "🎉 全部できた！ おつかれさま、おやすみなさい" :
     ok === 0 ? "まずは1つだけ。それで今日も記録になる" :
-    ok*2 >= all ? `あと${all-ok}つ！ もう少し（${ok}/${all}）` : `いい調子！（${ok}/${all}）`;
+    `${ok}つできた！ いい調子`;
   let streak = 0, d = data.days[k] ? today : add(today,-1);
   while (data.days[key(d)]) { streak++; d = add(d,-1); }
   const monday = add(today, -((today.getDay()+6)%7));
@@ -184,7 +180,7 @@ const markSaved = days => { data.savedAt = new Date().toISOString(); data.savedD
 async function shareToDrive(){
   const days = JSON.stringify(data.days);
   const name = `ouchi-tore-backup-${key(new Date()).replaceAll("-","")}.txt`; // Android は .json を共有できないので .txt
-  const body = JSON.stringify({app:"ouchi-tore", version:1, size:data.size, days:data.days});
+  const body = JSON.stringify({app:"ouchi-tore", version:1, days:data.days});
   const file = new File([body], name, {type:"text/plain"});
   if (!navigator.canShare?.({files:[file]})) {
     const a = Object.assign(document.createElement("a"), {href:URL.createObjectURL(file), download:name});
@@ -214,7 +210,7 @@ $("file").onchange = async e => {
   try {
     const d = parseBackup(await f.text());
     if (!confirm(`「${f.name}」（${Object.keys(d.days).length}日分）で今の記録を置き換えますか？`)) return;
-    data.days = d.days; data.size = d.size === 3 ? 3 : 5;
+    data.days = d.days;
     save(); newDay(); render();
     alert("復元しました");
   } catch (err) { alert("読み込めませんでした：" + err.message); }
