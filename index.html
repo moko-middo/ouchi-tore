@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#141a2e">
+<meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1b1613" media="(prefers-color-scheme:dark)">
 <title>おうちトレ</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-app-192.png">
 <style>
-:root{--bg:#141a2e;--card:#1f2742;--line:#323c60;--text:#eef1fb;--sub:#a3acca;--accent:#ffb454;--done:#5fd6a4}
+:root{color-scheme:light dark;--bg:#fbf6ef;--card:#fff;--line:#e8dccd;--text:#3a2f28;--sub:#7d6e62;--accent:#b5532f;--on-accent:#fff;--done:#7a9a57;--on-done:#fff;--did:#dfe8d2}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1613;--card:#28201b;--line:#4a3b31;--text:#f0e6dc;--sub:#b3a395;--accent:#e0805a;--on-accent:#2a140b;--done:#93b36f;--on-done:#1c2612;--did:#46523a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;line-height:1.5}
 main{max-width:480px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
@@ -22,7 +24,7 @@ header{display:flex;justify-content:space-between;align-items:baseline}
 .stat span{font-size:.75rem;color:var(--sub)}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 button{font:inherit;color:inherit;border:1px solid var(--line);background:none;border-radius:999px;padding:8px 4px;flex:1;cursor:pointer;font-size:.88rem;white-space:nowrap}
-button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1b1400;font-weight:700}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0 6px}
 .bar i{display:block;height:100%;background:var(--done);transition:width .3s}
 #msg{font-weight:700;min-height:1.5em}
@@ -30,7 +32,7 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 .item{white-space:normal;display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:14px;border:0;padding:12px;margin-bottom:6px}
 .item .mark{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700}
 .item[aria-pressed=true]{background:var(--card);color:var(--text);font-weight:400}
-.item[aria-pressed=true] .mark{background:var(--done);border-color:var(--done);color:#0c2a1e}
+.item[aria-pressed=true] .mark{background:var(--done);border-color:var(--done);color:var(--on-done)}
 .item[aria-pressed=true] .name{color:var(--sub);text-decoration:line-through}
 .item>span:last-child{min-width:0;overflow-wrap:anywhere}
 .name{display:block;font-weight:700;font-size:1.12rem}
@@ -41,14 +43,14 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 .card{padding:12px;margin-top:20px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem;margin-top:8px}
 .cal div{padding:6px 0;border-radius:8px;color:var(--sub)}
-.cal .on{background:#2f5b52;color:var(--text)}
-.cal .full{background:var(--done);color:#0c2a1e;font-weight:700}
+.cal .on{background:var(--did);color:var(--text)}
+.cal .full{background:var(--done);color:var(--on-done);font-weight:700}
 .cal .today{outline:2px solid var(--accent)}
 .monthnav{display:flex;align-items:center;gap:8px;text-align:center}
 .monthnav b{flex:2}
 .cal button{border:0;padding:6px 0;border-radius:8px;color:var(--sub);font-size:.85rem}
 .cal .on,.cal .full{color:var(--text)}
-.cal .full{color:#0c2a1e}
+.cal .full{color:var(--on-done)}
 .cal .sel{box-shadow:inset 0 0 0 2px var(--text)}
 #detail ul{margin:6px 0 0;padding-left:1.2em}
 #views{margin-top:12px}
