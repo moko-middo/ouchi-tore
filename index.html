@@ -34,6 +34,10 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 .item[aria-pressed=true] .name{color:var(--sub);text-decoration:line-through}
 .item>span:last-child{min-width:0;overflow-wrap:anywhere}
 .name{display:block;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.tags span{font-size:.78rem;border:1px solid var(--line);border-radius:6px;padding:1px 8px;color:var(--sub)}
+.tags .reps{color:var(--accent);border-color:var(--accent);font-weight:700}
+.item small{display:block}
 .card{padding:12px;margin-top:20px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem;margin-top:8px}
 .cal div{padding:6px 0;border-radius:8px;color:var(--sub)}
@@ -70,12 +74,37 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 <p><small>記録はこのケータイの中に保存されます。回数は目安なので、体調に合わせて減らしてOKです。</small></p>
 </main>
 <script>
-// [id, 名前, 道具・回数]  ※配列の先頭3つが「3種目」のときに使われる
+// [id, 名前, 道具（なしは空）, 回数, 内容]  ※配列の先頭3つが「3種目」のときに使われる
 const MENU = {
-  lower: [["l1","ヒップリフト","ゴムバンド｜15回×2"],["l2","スクワット","ダンベル｜12回×2"],["l3","片足スクワット","左右8回ずつ"],["l4","サイドウォーク","ゴムバンド｜左右10歩×2"],["l5","ルーマニアンデッドリフト","ダンベル｜12回×2"]],
-  upper: [["u6","シーテッドロウ（逆手）","ゴムバンド｜20回×1"],["u2","ショルダープレス","ダンベル｜10回×2"],["u3","バンドプルアパート","ゴムバンド｜15回×2"],["u4","ひざつき腕立て伏せ","10回×2"],["u5","アームカール","ダンベル｜12回×2"],["u7","バンド外旋","ゴムバンド｜ひじを脇腹につけて前ならえ、外に開いて戻す、20回×1"]],
-  abs: [["a1","クランチ","15回×2"],["a2","レッグレイズ","10回×2"],["a3","デッドバグ","左右10回ずつ"],["a4","プランク","ゆっくり30数える×2"],["a5","ロシアンツイスト","左右10回ずつ"]],
-  stretch: [["s1","背中伸ばし","フォームローラーを横向きに置き、頭の後ろで手を組んで腹筋のように上げ下げ。背中の上と真ん中で各10回"],["s5","ウインドミル","横向き・ひざと股関節90度｜上の手を床に沿わせて大きく回す、左右20回ずつ"],["s6","オープンブック","横向き・ひざと股関節90度｜上の腕を天井を通して開く、左右20回ずつ"],["s3","おしりグリグリ","テニスボール｜左右30秒くらいずつ"],["s4","足裏グリグリ","テニスボール｜左右30秒くらいずつ"]]
+  lower: [
+    ["l1","ヒップリフト","ゴムバンド","15回×2","あお向けでひざを立て、お尻を持ち上げて下ろす"],
+    ["l2","スクワット","ダンベル","12回×2","ダンベルを持ち、お尻を後ろに引いてしゃがむ"],
+    ["l3","片足スクワット","","左右8回ずつ","片足で立って、ひざを曲げ伸ばしする"],
+    ["l4","サイドウォーク","ゴムバンド","左右10歩×2","バンドを足にかけ、腰を落として横に歩く"],
+    ["l5","ルーマニアンデッドリフト","ダンベル","12回×2","ひざを軽く曲げ、お尻を引きながら上体を倒して戻す"]
+  ],
+  upper: [
+    ["u6","シーテッドロウ（逆手）","ゴムバンド","20回×1","座ってバンドを足にかけ、逆手で引いて肩甲骨を寄せる"],
+    ["u2","ショルダープレス","ダンベル","10回×2","肩の高さから頭の上へ押し上げる"],
+    ["u3","バンドプルアパート","ゴムバンド","15回×2","腕を前に伸ばし、バンドを左右に引き広げる"],
+    ["u4","ひざつき腕立て伏せ","","10回×2","ひざを床につけて腕立て伏せ"],
+    ["u5","アームカール","ダンベル","12回×2","ひじを脇につけたまま、ダンベルを持ち上げる"],
+    ["u7","バンド外旋","ゴムバンド","20回×1","ひじを脇腹につけて前ならえ、外に開いて戻す"]
+  ],
+  abs: [
+    ["a1","クランチ","","15回×2","あお向けでひざを立て、おへそを見るように上体を丸める"],
+    ["a2","レッグレイズ","","10回×2","あお向けで脚を持ち上げ、ゆっくり下ろす"],
+    ["a3","デッドバグ","","左右10回ずつ","あお向けで手足を上げ、反対側の手と足を伸ばして戻す"],
+    ["a4","プランク","","30秒×2","ひじとつま先で体を支え、まっすぐ保つ"],
+    ["a5","ロシアンツイスト","","左右10回ずつ","座って上体を少し後ろに倒し、左右にひねる"]
+  ],
+  stretch: [
+    ["s1","背中伸ばし","フォームローラー","上・真ん中で各10回","ローラーを横向きに置き、頭の後ろで手を組んで腹筋のように上げ下げ"],
+    ["s5","ウインドミル","","左右20回ずつ","横向きでひざと股関節を90度に。上の手を床に沿わせて大きく回す"],
+    ["s6","オープンブック","","左右20回ずつ","横向きでひざと股関節を90度に。上の腕を天井を通して開く"],
+    ["s3","おしりグリグリ","テニスボール","左右30秒ずつ","ボールをお尻の下に置き、体重をかけて転がす"],
+    ["s4","足裏グリグリ","テニスボール","左右30秒ずつ","足の裏でボールを踏んで転がす"]
+  ]
 };
 const KEY = "ouchi-tore:v1";
 let data = {days:{}, size:5};
@@ -114,11 +143,11 @@ function render(){
   let all = 0, ok = 0;
   $("list").replaceChildren(...sections().flatMap(([title,items]) => {
     const h = document.createElement("h2"); h.textContent = title;
-    return [h, ...items.map(([id,name,info]) => {
+    return [h, ...items.map(([id,name,tool,reps,how]) => {
       const on = done.includes(id); all++; if (on) ok++;
       const b = document.createElement("button");
       b.className = "item"; b.setAttribute("aria-pressed", on); b.onclick = () => toggle(id);
-      b.innerHTML = `<span class="mark">${on?"✓":""}</span><span><span class="name">${name}</span><small>${info}</small></span>`;
+      b.innerHTML = `<span class="mark">${on?"✓":""}</span><span><span class="name">${name}</span><span class="tags"><span>${tool || "道具なし"}</span><span class="reps">${reps}</span></span><small>${how}</small></span>`;
       return b;
     })];
   }));
