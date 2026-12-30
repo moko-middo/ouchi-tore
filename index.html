@@ -73,7 +73,7 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--accent)}
 // [id, 名前, 道具・回数]  ※配列の先頭3つが「3種目」のときに使われる
 const MENU = {
   lower: [["l1","ヒップリフト","ゴムバンド｜15回×2"],["l2","スクワット","ダンベル｜12回×2"],["l3","片足スクワット","左右8回ずつ"],["l4","サイドウォーク","ゴムバンド｜左右10歩×2"],["l5","ルーマニアンデッドリフト","ダンベル｜12回×2"]],
-  upper: [["u6","シーテッドロウ（逆手）","ゴムバンド｜20回×1"],["u2","ショルダープレス","ダンベル｜10回×2"],["u3","バンドプルアパート","ゴムバンド｜15回×2"],["u4","ひざつき腕立て伏せ","10回×2"],["u5","アームカール","ダンベル｜12回×2"]],
+  upper: [["u6","シーテッドロウ（逆手）","ゴムバンド｜20回×1"],["u2","ショルダープレス","ダンベル｜10回×2"],["u3","バンドプルアパート","ゴムバンド｜15回×2"],["u4","ひざつき腕立て伏せ","10回×2"],["u5","アームカール","ダンベル｜12回×2"],["u7","バンド外旋","ゴムバンド｜ひじを脇腹につけて前ならえ、外に開いて戻す、20回×1"]],
   abs: [["a1","クランチ","15回×2"],["a2","レッグレイズ","10回×2"],["a3","デッドバグ","左右10回ずつ"],["a4","プランク","ゆっくり30数える×2"],["a5","ロシアンツイスト","左右10回ずつ"]],
   stretch: [["s1","背中伸ばし","フォームローラー｜背中の下に横向きに置き、ゆっくり5呼吸"],["s2","背中コロコロ","フォームローラー｜上下に10往復"],["s5","ウインドミル","横向き・ひざと股関節90度｜上の手を床に沿わせて大きく回す、左右20回ずつ"],["s6","オープンブック","横向き・ひざと股関節90度｜上の腕を天井を通して開く、左右20回ずつ"],["s3","おしりグリグリ","テニスボール｜左右30秒くらいずつ"],["s4","足裏グリグリ","テニスボール｜左右30秒くらいずつ"]]
 };
@@ -85,8 +85,9 @@ const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const add = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 let today, mode;
 function newDay(){ today = new Date(); mode = data.days[key(today)]?.mode || (today.getDate()%2 ? "lower" : "upper"); }
+const pick = list => data.size === 3 ? list.slice(0,3) : list;
 const sections = () => mode === "stretch" ? [["ストレッチ",MENU.stretch]] :
-  [["腹筋",MENU.abs.slice(0,data.size)],["筋トレ",MENU[mode].slice(0,data.size)],["ストレッチ",MENU.stretch]];
+  [["腹筋",pick(MENU.abs)],["筋トレ",pick(MENU[mode])],["ストレッチ",MENU.stretch]];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { alert("記録を保存できませんでした"); } };
 function toggle(id){
   const k = key(today), day = data.days[k] || {done:[]};
@@ -108,7 +109,7 @@ function render(){
   const k = key(today), done = data.days[k]?.done || [];
   $("date").textContent = today.toLocaleDateString("ja-JP",{month:"long",day:"numeric",weekday:"short"});
   tabs($("modes"), [["lower","下半身の日"],["upper","上半身の日"],["stretch","ストレッチだけ"]], mode, v => { mode = v; render(); });
-  tabs($("sizes"), [[3,"3種目（短い）"],[5,"5種目（しっかり）"]], data.size, v => { data.size = v; save(); render(); });
+  tabs($("sizes"), [[3,"3種目（短い）"],[5,"全部（しっかり）"]], data.size, v => { data.size = v; save(); render(); });
   $("sizes").hidden = mode === "stretch";
   let all = 0, ok = 0;
   $("list").replaceChildren(...sections().flatMap(([title,items]) => {
